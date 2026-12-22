@@ -31,6 +31,8 @@ const hooks = vi.hoisted(() => ({
   useRealEstateSummary: vi.fn((): { data: unknown } => ({ data: undefined })),
   // Defaults to nothing loaded: only the tests of a loan to a relative give it one.
   usePeerLoan: vi.fn((): { data: unknown; isLoading: boolean } => ({ data: undefined, isLoading: false })),
+  // Defaults to no answer yet: only the tests of loans entered by hand give it one.
+  useCrowdfundingLoans: vi.fn((): { data: unknown; isLoading: boolean; isSuccess?: boolean } => ({ data: undefined, isLoading: false })),
   useUpdateAccount: vi.fn(() => mutation()),
 }))
 
@@ -57,7 +59,9 @@ vi.mock('@/features/accounts/hooks', async (importOriginal) => {
     useAccountHistory: hooks.useAccountHistory,
     useHoldingsWithLivePrices: hooks.useHoldingsWithLivePrices,
     useAccountPositions: hooks.useAccountPositions,
-    useCrowdfundingLoans: () => ({ data: undefined, isLoading: false }),
+    useCrowdfundingLoans: hooks.useCrowdfundingLoans,
+    useCrowdfundingLoan: () => ({ data: undefined, isError: false }),
+    useManualLoanMutations: () => ({ create: mutation(), update: mutation(), remove: mutation(), setPaid: mutation() }),
     useAccountTransactions: hooks.useAccountTransactions,
     useAddTransaction: hooks.useAddTransaction,
     useDeleteTransaction: hooks.useDeleteTransaction,
@@ -375,6 +379,28 @@ describe('AccountDetailPage PER balance', () => {
     expect(fact('gain')).toHaveTextContent('0')
     expect(fact('invested')).toHaveTextContent(/1\s?500/)
     expect(fact('cash')).toBeNull()
+  })
+
+  it('offers to record a loan by hand in a manual crowdfunding account named after its platform', () => {
+    // The add-account form writes the platform's name in `provider`: it is no connector.
+    hooks.useAccount.mockReturnValue({
+      data: { ...PER_ACCOUNT, type: 'CROWDFUNDING', provider: '8lends', isManual: true, lastSyncedAt: null },
+      isLoading: false,
+    })
+    hooks.useCrowdfundingLoans.mockReturnValue({ data: [], isLoading: false, isSuccess: true })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/accounts/42']}>
+          <Routes>
+            <Route path="/accounts/:id" element={<AccountDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByText('crowdfunding.manual.emptyHint')).toBeInTheDocument()
+    hooks.useCrowdfundingLoans.mockReset()
+    hooks.useCrowdfundingLoans.mockReturnValue({ data: undefined, isLoading: false })
   })
 
   it('forwards logoUrlFor from useMerchantLogoUrl to TransactionsList', () => {

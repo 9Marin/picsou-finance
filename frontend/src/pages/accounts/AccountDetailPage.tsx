@@ -108,6 +108,9 @@ export function AccountDetailPage() {
   // Demo mode answers `{}` to an endpoint it does not know.
   const loans = Array.isArray(loansQuery.data) ? loansQuery.data : []
   const showLoans = isCrowdfunding && (loansQuery.isLoading || loans.length > 0)
+  // Loans entered by hand only where no connector imports: the backend refuses them elsewhere.
+  const canRecordLoans = isCrowdfunding && account?.isManual === true && !account.lastSyncedAt
+    && loansQuery.isSuccess && loans.every(loan => loan.provider === 'MANUAL')
   const showGenericHoldings = showHoldings && !showLoans
   const { data: holdings } = useHoldingsWithLivePrices(accountId, showHoldings)
   const { data: positions } = useAccountPositions(accountId, showGenericHoldings)
@@ -619,8 +622,8 @@ export function AccountDetailPage() {
           another account. This route keeps the same component across a change of :id, so without
           the key a sort chosen on one portfolio would silently carry over to the next. The prefix
           keeps it distinct from the realized P&L section's key: both are siblings here. */}
-      {showLoans && (loans.length > 0 ? (
-        <CrowdfundingLoansSection key={`loans-${accountId}`} accountId={accountId} loans={loans} collecting={collecting} lineTickers={lineTickers} />
+      {(showLoans || canRecordLoans) && (loans.length > 0 || canRecordLoans ? (
+        <CrowdfundingLoansSection key={`loans-${accountId}`} accountId={accountId} loans={loans} collecting={collecting} lineTickers={lineTickers} canRecord={canRecordLoans} />
       ) : (
         <Card padding={5}>
           <Skeleton height={128} />

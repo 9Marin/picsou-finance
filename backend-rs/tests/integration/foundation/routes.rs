@@ -63,6 +63,11 @@ const FRAMEWORK_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/bricks/sync"),
     ("GET", "/api/bricks/status"),
     ("DELETE", "/api/bricks/session"),
+    // Loans entered by hand in a crowdfunding account (#1495).
+    ("POST", "/api/accounts/{}/loans"),
+    ("PUT", "/api/accounts/{}/loans/{}"),
+    ("DELETE", "/api/accounts/{}/loans/{}"),
+    ("PUT", "/api/accounts/{}/loans/{}/instalments/{}"),
 ];
 
 /// Spring and axum share the {name} syntax; a regex constraint ({id:\d+}) and the variable name
